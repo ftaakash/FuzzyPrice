@@ -11,7 +11,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { ChevronDown, Zap, TrendingUp, AlertCircle } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart, ReferenceLine } from 'recharts';
 import { api } from '@/lib/api';
 
 export default function Simulator() {
@@ -335,7 +335,7 @@ export default function Simulator() {
                         <Area type="monotone" dataKey="LOW" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.3} />
                         <Area type="monotone" dataKey="MEDIUM" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.3} />
                         <Area type="monotone" dataKey="HIGH" stroke="#ef4444" fill="#ef4444" fillOpacity={0.3} />
-                        <Line type="monotone" dataKey={demandLevel} stroke="#000" strokeWidth={2} dot={false} />
+                        <ReferenceLine x={demandLevel} stroke="#000" strokeWidth={2} strokeDasharray="3 3" label={{ value: `${demandLevel}%`, position: 'top' }} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </TabsContent>
@@ -350,6 +350,7 @@ export default function Simulator() {
                         <Area type="monotone" dataKey="CLEAR" stroke="#10b981" fill="#10b981" fillOpacity={0.3} />
                         <Area type="monotone" dataKey="MODERATE" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.3} />
                         <Area type="monotone" dataKey="BAD" stroke="#ef4444" fill="#ef4444" fillOpacity={0.3} />
+                        <ReferenceLine x={weatherSeverity} stroke="#000" strokeWidth={2} strokeDasharray="3 3" label={{ value: `${weatherSeverity}`, position: 'top' }} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </TabsContent>
@@ -364,6 +365,7 @@ export default function Simulator() {
                         <Area type="monotone" dataKey="SCARCE" stroke="#ef4444" fill="#ef4444" fillOpacity={0.3} />
                         <Area type="monotone" dataKey="MODERATE" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.3} />
                         <Area type="monotone" dataKey="AMPLE" stroke="#10b981" fill="#10b981" fillOpacity={0.3} />
+                        <ReferenceLine x={driverAvailability} stroke="#000" strokeWidth={2} strokeDasharray="3 3" label={{ value: `${driverAvailability}%`, position: 'top' }} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </TabsContent>
@@ -378,6 +380,7 @@ export default function Simulator() {
                         <Area type="monotone" dataKey="NEAR" stroke="#10b981" fill="#10b981" fillOpacity={0.3} />
                         <Area type="monotone" dataKey="MID" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.3} />
                         <Area type="monotone" dataKey="FAR" stroke="#ef4444" fill="#ef4444" fillOpacity={0.3} />
+                        <ReferenceLine x={distanceKm} stroke="#000" strokeWidth={2} strokeDasharray="3 3" label={{ value: `${distanceKm}km`, position: 'top' }} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </TabsContent>
