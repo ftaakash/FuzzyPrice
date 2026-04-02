@@ -42,6 +42,9 @@ export default function Landing() {
               <Link to="/simulator">
                 <Button variant="ghost">Simulator</Button>
               </Link>
+              <Link to="/scenarios">
+                <Button variant="ghost">Scenarios</Button>
+              </Link>
               <Link to="/docs">
                 <Button variant="ghost">API Docs</Button>
               </Link>

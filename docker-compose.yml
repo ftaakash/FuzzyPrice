@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: fuzzyprice-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: fuzzyprice
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - fuzzyprice-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: fuzzyprice-backend
+    restart: unless-stopped
+    environment:
+      - MONGO_URL=mongodb://mongodb:27017
+      - DB_NAME=fuzzyprice
+      - CORS_ORIGINS=*
+    ports:
+      - "8001:8001"
+    depends_on:
+      - mongodb
+    networks:
+      - fuzzyprice-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: fuzzyprice-frontend
+    restart: unless-stopped
+    environment:
+      - REACT_APP_BACKEND_URL=http://localhost:8001
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - fuzzyprice-network
+
+volumes:
+  mongodb_data:
+    driver: local
+
+networks:
+  fuzzyprice-network:
+    driver: bridge

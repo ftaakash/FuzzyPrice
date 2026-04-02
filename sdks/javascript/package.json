@@ -1,0 +1,25 @@
+{
+  "name": "fuzzyprice-sdk",
+  "version": "1.0.0",
+  "description": "JavaScript SDK for FuzzyPrice dynamic pricing API",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "fuzzyprice",
+    "pricing",
+    "dynamic-pricing",
+    "fuzzy-logic",
+    "delivery"
+  ],
+  "author": "FuzzyPrice Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fuzzyprice/javascript-sdk"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
