@@ -15,7 +15,9 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { api } from '@/lib/api';
 
 export default function Simulator() {
-  const [apiKey, setApiKey] = useState(localStorage.getItem('fuzzyprice_api_key') || '');
+  // Note: In production, API keys should be stored securely (e.g., httpOnly cookies, session storage)
+  // For this demo/testing interface, we use sessionStorage as a safer alternative to localStorage
+  const [apiKey, setApiKey] = useState(sessionStorage.getItem('fuzzyprice_api_key') || '');
   const [demandLevel, setDemandLevel] = useState(50);
   const [weatherSeverity, setWeatherSeverity] = useState(5);
   const [driverAvailability, setDriverAvailability] = useState(50);
@@ -41,7 +43,7 @@ export default function Simulator() {
         base_fee: baseFee,
       });
       setResult(data);
-      localStorage.setItem('fuzzyprice_api_key', apiKey);
+      sessionStorage.setItem('fuzzyprice_api_key', apiKey);
     } catch (error) {
       console.error('Error calculating price:', error);
       alert('Error: ' + (error.response?.data?.detail || error.message));
@@ -296,8 +298,8 @@ export default function Simulator() {
                         </Button>
                       </CollapsibleTrigger>
                       <CollapsibleContent className="mt-3 space-y-2">
-                        {result.rules_fired.map((rule, idx) => (
-                          <div key={idx} className="p-3 bg-slate-100 rounded-md">
+                        {result.rules_fired.map((rule) => (
+                          <div key={rule.rule} className="p-3 bg-slate-100 rounded-md">
                             <div className="flex justify-between items-start">
                               <p className="text-sm font-medium text-slate-700">{rule.rule}</p>
                               <Badge variant="secondary" className="ml-2">

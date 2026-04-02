@@ -249,7 +249,7 @@ class FuzzyPriceEngine:
                 'modifier': 1.0,
                 'final_fee': base_fee,
                 'driver_bonus': False,
-                'explanation': f'Using default pricing due to calculation error. Normal base fee applied.',
+                'explanation': 'Using default pricing due to calculation error. Normal base fee applied.',
                 'rules_fired': [],
                 'inference_ms': round(inference_ms, 2),
                 'membership_values': {},
@@ -329,7 +329,6 @@ class FuzzyPriceEngine:
         demand = membership_values['demand']
         weather = membership_values['weather']
         drivers = membership_values['drivers']
-        distance = membership_values['distance']
         
         # Check a few representative rules
         if demand['LOW'] > 0 and drivers['AMPLE'] > 0:
@@ -356,10 +355,22 @@ class FuzzyPriceEngine:
                 'strength': round(min(demand['HIGH'], weather['BAD'], drivers['SCARCE']), 3)
             })
         
+        if demand['HIGH'] > 0 and weather['BAD'] > 0 and drivers['MODERATE'] > 0:
+            fired_rules.append({
+                'rule': 'High Demand + Bad Weather + Moderate Drivers → High Surge',
+                'strength': round(min(demand['HIGH'], weather['BAD'], drivers['MODERATE']), 3)
+            })
+        
         if demand['MEDIUM'] > 0 and weather['BAD'] > 0:
             fired_rules.append({
                 'rule': 'Medium Demand + Bad Weather → Medium-High Surge',
                 'strength': round(min(demand['MEDIUM'], weather['BAD']), 3)
+            })
+        
+        if demand['HIGH'] > 0 and drivers['MODERATE'] > 0:
+            fired_rules.append({
+                'rule': 'High Demand + Moderate Drivers → Medium Surge',
+                'strength': round(min(demand['HIGH'], drivers['MODERATE']), 3)
             })
         
         # Sort by strength descending

@@ -280,7 +280,7 @@ class TestFuzzyRuleCoverage:
             distance_km=12
         )
         assert result['modifier'] >= 2.0
-        assert result['driver_bonus'] == True, "Driver bonus should be activated"
+        assert result['driver_bonus'], "Driver bonus should be activated"
         
     def test_rule_26_high_demand_bad_weather_far_distance(self):
         """Rule 26: High Demand + Bad Weather + Far Distance → Very High"""
@@ -301,7 +301,7 @@ class TestFuzzyRuleCoverage:
             distance_km=24
         )
         assert result['modifier'] >= 2.0
-        assert result['driver_bonus'] == True
+        assert result['driver_bonus']
         
     def test_rule_28_extreme_conditions_all_factors(self):
         """Rule 28: High Demand + Bad Weather + Moderate Drivers + Far → Very High"""
@@ -374,11 +374,11 @@ class TestOutputValidation:
         """Test driver bonus activation"""
         # High surge scenario should activate bonus
         result_high = engine.calculate_price(90, 9, 15, 23)
-        assert result_high['driver_bonus'] == True
+        assert result_high['driver_bonus']
         
         # Normal scenario should not activate bonus
         result_normal = engine.calculate_price(40, 3, 70, 8)
-        assert result_normal['driver_bonus'] == False
+        assert not result_normal['driver_bonus']
 
 
 class TestEdgeCases:

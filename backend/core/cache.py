@@ -28,10 +28,10 @@ class SimpleCache:
         }
     
     def _generate_key(self, data: Dict) -> str:
-        """Generate cache key from data"""
+        """Generate cache key from data using SHA-256"""
         # Sort keys for consistent hashing
         sorted_data = json.dumps(data, sort_keys=True)
-        return hashlib.md5(sorted_data.encode()).hexdigest()
+        return hashlib.sha256(sorted_data.encode()).hexdigest()
     
     def get(self, key: str) -> Optional[Any]:
         """Get value from cache"""

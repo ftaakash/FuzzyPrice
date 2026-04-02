@@ -9,19 +9,22 @@ import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, Responsive
 import { api } from '@/lib/api';
 
 export default function ScenarioTester() {
-  const [apiKey, setApiKey] = useState(localStorage.getItem('fuzzyprice_api_key') || '');
+  // Note: In production, API keys should be stored securely (e.g., httpOnly cookies, session storage)
+  // For this demo/testing interface, we use sessionStorage as a safer alternative to localStorage
+  const [apiKey, setApiKey] = useState(sessionStorage.getItem('fuzzyprice_api_key') || '');
   const [scenarios, setScenarios] = useState([
-    { name: 'Peak Hour', demand: 85, weather: 3, drivers: 30, distance: 10, baseFee: 5 },
-    { name: 'Late Night', demand: 40, weather: 2, drivers: 60, distance: 12, baseFee: 5 },
-    { name: 'Rainy Day', demand: 70, weather: 8, drivers: 40, distance: 8, baseFee: 5 },
+    { id: 'scenario-1', name: 'Peak Hour', demand: 85, weather: 3, drivers: 30, distance: 10, baseFee: 5 },
+    { id: 'scenario-2', name: 'Late Night', demand: 40, weather: 2, drivers: 60, distance: 12, baseFee: 5 },
+    { id: 'scenario-3', name: 'Rainy Day', demand: 70, weather: 8, drivers: 40, distance: 8, baseFee: 5 },
   ]);
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const addScenario = () => {
+    const newId = `scenario-${Date.now()}`;
     setScenarios([
       ...scenarios,
-      { name: `Scenario ${scenarios.length + 1}`, demand: 50, weather: 5, drivers: 50, distance: 10, baseFee: 5 }
+      { id: newId, name: `Scenario ${scenarios.length + 1}`, demand: 50, weather: 5, drivers: 50, distance: 10, baseFee: 5 }
     ]);
   };
 
@@ -54,7 +57,7 @@ export default function ScenarioTester() {
 
       const data = await api.calculateBatch(apiKey, scenariosData);
       setResults(data);
-      localStorage.setItem('fuzzyprice_api_key', apiKey);
+      sessionStorage.setItem('fuzzyprice_api_key', apiKey);
     } catch (error) {
       console.error('Error running batch test:', error);
       alert('Error: ' + (error.response?.data?.detail || error.message));
@@ -151,18 +154,18 @@ export default function ScenarioTester() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {scenarios.map((scenario, index) => (
-                    <div key={index} className="p-4 border rounded-lg space-y-3">
+                  {scenarios.map((scenario) => (
+                    <div key={scenario.id} className="p-4 border rounded-lg space-y-3">
                       <div className="flex justify-between items-center">
                         <Input
                           value={scenario.name}
-                          onChange={(e) => updateScenario(index, 'name', e.target.value)}
+                          onChange={(e) => updateScenario(scenarios.indexOf(scenario), 'name', e.target.value)}
                           className="font-medium max-w-xs"
                         />
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => removeScenario(index)}
+                          onClick={() => removeScenario(scenarios.indexOf(scenario))}
                           disabled={scenarios.length === 1}
                         >
                           <Trash2 className="h-4 w-4 text-red-500" />
@@ -176,7 +179,7 @@ export default function ScenarioTester() {
                             min="0"
                             max="100"
                             value={scenario.demand}
-                            onChange={(e) => updateScenario(index, 'demand', e.target.value)}
+                            onChange={(e) => updateScenario(scenarios.indexOf(scenario), 'demand', e.target.value)}
                           />
                         </div>
                         <div>
@@ -186,7 +189,7 @@ export default function ScenarioTester() {
                             min="0"
                             max="10"
                             value={scenario.weather}
-                            onChange={(e) => updateScenario(index, 'weather', e.target.value)}
+                            onChange={(e) => updateScenario(scenarios.indexOf(scenario), 'weather', e.target.value)}
                           />
                         </div>
                         <div>
@@ -196,7 +199,7 @@ export default function ScenarioTester() {
                             min="0"
                             max="100"
                             value={scenario.drivers}
-                            onChange={(e) => updateScenario(index, 'drivers', e.target.value)}
+                            onChange={(e) => updateScenario(scenarios.indexOf(scenario), 'drivers', e.target.value)}
                           />
                         </div>
                         <div>
@@ -206,7 +209,7 @@ export default function ScenarioTester() {
                             min="0"
                             max="25"
                             value={scenario.distance}
-                            onChange={(e) => updateScenario(index, 'distance', e.target.value)}
+                            onChange={(e) => updateScenario(scenarios.indexOf(scenario), 'distance', e.target.value)}
                           />
                         </div>
                         <div>
@@ -217,7 +220,7 @@ export default function ScenarioTester() {
                             max="20"
                             step="0.5"
                             value={scenario.baseFee}
-                            onChange={(e) => updateScenario(index, 'baseFee', e.target.value)}
+                            onChange={(e) => updateScenario(scenarios.indexOf(scenario), 'baseFee', e.target.value)}
                           />
                         </div>
                       </div>
@@ -273,8 +276,8 @@ export default function ScenarioTester() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2 max-h-96 overflow-y-auto">
-                      {results.results.map((result, index) => (
-                        <div key={index} className="p-3 border rounded-lg">
+                      {results.results.map((result) => (
+                        <div key={`result-${result.scenario_name || result.inputs.scenario_name}-${result.modifier}`} className="p-3 border rounded-lg">
                           <div className="flex justify-between items-start mb-2">
                             <span className="font-medium text-sm">{result.scenario_name || result.inputs.scenario_name}</span>
                             <Badge
