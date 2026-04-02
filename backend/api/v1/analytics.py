@@ -24,8 +24,12 @@ async def get_analytics_summary(
 ):
     """Get public analytics summary (no auth required)"""
     try:
-        # Get all pricing requests
-        requests = await db.pricing_requests.find({}, {"_id": 0}).to_list(10000)
+        # Get recent pricing requests with projection (limit to 1000 most recent)
+        # Only fetch required fields: modifier and rules_fired
+        requests = await db.pricing_requests.find(
+            {},
+            {"_id": 0, "modifier": 1, "rules_fired": 1}
+        ).sort("created_at", -1).limit(1000).to_list(1000)
         
         if not requests:
             return AnalyticsSummary(
