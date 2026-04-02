@@ -80,6 +80,11 @@ export default function Landing() {
                 View Documentation
               </Button>
             </Link>
+            <a href="/downloads/fuzzyprice-platform.zip" download>
+              <Button size="lg" variant="secondary">
+                Download Project
+              </Button>
+            </a>
           </div>
 
           {/* Live Counter */}
@@ -203,10 +208,44 @@ export default function Landing() {
 
       {/* Footer */}
       <footer className="border-t bg-slate-50 py-8">
-        <div className="container mx-auto px-4 text-center text-slate-600">
-          <p>
-            © 2026 FuzzyPrice Platform. Fuzzy Logic-Based Dynamic Pricing for Food Delivery.
-          </p>
+        <div className="container mx-auto px-4">
+          <div className="grid md:grid-cols-2 gap-8 mb-6">
+            <div>
+              <h3 className="font-semibold text-lg mb-3">Download Complete Project</h3>
+              <p className="text-slate-600 mb-4">
+                Get the full source code with backend (FastAPI + scikit-fuzzy), frontend (React + shadcn/ui), 
+                and comprehensive documentation.
+              </p>
+              <div className="flex gap-3">
+                <a href="/downloads/fuzzyprice-platform.zip" download>
+                  <Button variant="outline" size="sm">
+                    Download ZIP (128KB)
+                  </Button>
+                </a>
+                <a href="/downloads/fuzzyprice-platform.tar.gz" download>
+                  <Button variant="outline" size="sm">
+                    Download TAR.GZ (49KB)
+                  </Button>
+                </a>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-semibold text-lg mb-3">Project Structure</h3>
+              <ul className="text-sm text-slate-600 space-y-1">
+                <li>✓ Backend: FastAPI + Fuzzy Inference Engine</li>
+                <li>✓ Frontend: React + Interactive Simulator</li>
+                <li>✓ 28 Mamdani Rules Implementation</li>
+                <li>✓ REST API with Authentication</li>
+                <li>✓ Real-time Visualization</li>
+                <li>✓ Complete Documentation</li>
+              </ul>
+            </div>
+          </div>
+          <div className="text-center text-slate-600 pt-6 border-t">
+            <p>
+              © 2026 FuzzyPrice Platform. Fuzzy Logic-Based Dynamic Pricing for Food Delivery.
+            </p>
+          </div>
         </div>
       </footer>
     </div>
