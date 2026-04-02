@@ -36,9 +36,26 @@ export default function ApiDocs() {
   };
 
   const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    // Fallback method for clipboard (works without permissions)
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-999999px';
+    textArea.style.top = '-999999px';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    
+    try {
+      document.execCommand('copy');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+      alert('Copy failed. Please copy manually: ' + text);
+    }
+    
+    textArea.remove();
   };
 
   const testEndpoint = async () => {
@@ -163,31 +180,6 @@ export default function ApiDocs() {
                     </Button>
                   </>
                 )}
-              </CardContent>
-            </Card>
-
-            {/* Rate Limiting Tiers */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Rate Limiting Tiers</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="font-medium">Demo</span>
-                  <Badge variant="secondary">100/day</Badge>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="font-medium">Free</span>
-                  <Badge variant="secondary">1,000/day</Badge>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="font-medium">Pro</span>
-                  <Badge variant="secondary">50,000/day</Badge>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="font-medium">Enterprise</span>
-                  <Badge variant="secondary">Unlimited</Badge>
-                </div>
               </CardContent>
             </Card>
           </div>
