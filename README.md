@@ -532,7 +532,7 @@ This project demonstrates:
 ## 📞 Support
 
 - **Documentation**: https://fuzzyprice.com/docs
-- **Issues**: https://github.com/yourusername/fuzzyprice-platform/issues
+- **Issues**: https://github.com/ftaakash/fuzzyprice-platform/issues
 - **Email**: support@fuzzyprice.com
 
 ---
