@@ -15,6 +15,7 @@ from models.schemas import (
     PricingRequest
 )
 from core.fuzzy_engine import FuzzyPriceEngine
+from core.cache import price_cache
 from middleware.auth import validate_api_key
 
 router = APIRouter(prefix="/v1/price", tags=["Pricing"])
@@ -43,47 +44,64 @@ async def calculate_price(
         # Validate API key
         api_key_info = await validate_api_key(api_key=x_api_key, db=db)
         
-        # Calculate price using fuzzy engine
-        result = fuzzy_engine.calculate_price(
-            demand_level=request.demand_level,
-            weather_severity=request.weather_severity,
-            driver_availability=request.driver_availability,
-            distance_km=request.distance_km,
-            base_fee=request.base_fee
-        )
+        # Check cache first
+        cache_data = {
+            'demand_level': request.demand_level,
+            'weather_severity': request.weather_severity,
+            'driver_availability': request.driver_availability,
+            'distance_km': request.distance_km,
+            'base_fee': request.base_fee
+        }
         
-        # Create pricing request record
-        pricing_request = PricingRequest(
-            api_key_hash=api_key_info["key_hash"],
-            demand_level=request.demand_level,
-            weather_severity=request.weather_severity,
-            driver_availability=request.driver_availability,
-            distance_km=request.distance_km,
-            base_fee=request.base_fee,
-            modifier=result['modifier'],
-            final_fee=result['final_fee'],
-            driver_bonus=result['driver_bonus'],
-            explanation=result['explanation'],
-            rules_fired=result['rules_fired'],
-            membership_values=result['membership_values'],
-            inference_ms=result['inference_ms']
-        )
+        def compute_price():
+            return fuzzy_engine.calculate_price(
+                demand_level=request.demand_level,
+                weather_severity=request.weather_severity,
+                driver_availability=request.driver_availability,
+                distance_km=request.distance_km,
+                base_fee=request.base_fee
+            )
         
-        # Save to database
-        doc = pricing_request.model_dump()
-        doc['created_at'] = doc['created_at'].isoformat()
-        await db.pricing_requests.insert_one(doc)
+        result, from_cache = price_cache.get_or_compute(cache_data, compute_price, ttl=60)
+        
+        # Create pricing request record (only if not from cache)
+        if not from_cache:
+            pricing_request = PricingRequest(
+                api_key_hash=api_key_info["key_hash"],
+                demand_level=request.demand_level,
+                weather_severity=request.weather_severity,
+                driver_availability=request.driver_availability,
+                distance_km=request.distance_km,
+                base_fee=request.base_fee,
+                modifier=result['modifier'],
+                final_fee=result['final_fee'],
+                driver_bonus=result['driver_bonus'],
+                explanation=result['explanation'],
+                rules_fired=result['rules_fired'],
+                membership_values=result.get('membership_values', {}),
+                inference_ms=result['inference_ms']
+            )
+            
+            # Save to database
+            doc = pricing_request.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            await db.pricing_requests.insert_one(doc)
+            request_id = pricing_request.request_id
+        else:
+            # For cached responses, we don't have a request_id, generate one
+            import uuid
+            request_id = str(uuid.uuid4())
         
         # Return response
         return PriceCalculateResponse(
-            request_id=pricing_request.request_id,
+            request_id=request_id,
             modifier=result['modifier'],
             final_fee=result['final_fee'],
             driver_bonus=result['driver_bonus'],
             explanation=result['explanation'],
             rules_fired=result['rules_fired'],
             inference_ms=result['inference_ms'],
-            cached=False
+            cached=from_cache
         )
     
     except HTTPException:

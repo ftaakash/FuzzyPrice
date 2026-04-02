@@ -192,50 +192,70 @@ class FuzzyPriceEngine:
         distance_km: float,
         base_fee: float = 5.0
     ) -> Dict:
-        """Calculate dynamic price using fuzzy inference"""
+        """Calculate dynamic price using fuzzy inference
+        
+        Includes fallback to safe default (1.0x modifier) on any error
+        """
         start_time = time.time()
         
-        # Set inputs
-        self.simulation.input['demand'] = demand_level
-        self.simulation.input['weather'] = weather_severity
-        self.simulation.input['drivers'] = driver_availability
-        self.simulation.input['distance'] = distance_km
+        try:
+            # Set inputs
+            self.simulation.input['demand'] = demand_level
+            self.simulation.input['weather'] = weather_severity
+            self.simulation.input['drivers'] = driver_availability
+            self.simulation.input['distance'] = distance_km
+            
+            # Compute the result
+            self.simulation.compute()
+            
+            # Get the crisp output
+            price_modifier = self.simulation.output['modifier']
+            final_fee = base_fee * price_modifier
+            
+            # Calculate inference time
+            inference_ms = (time.time() - start_time) * 1000
+            
+            # Get membership values for explanation
+            membership_values = self._get_membership_values(
+                demand_level, weather_severity, driver_availability, distance_km
+            )
+            
+            # Determine driver bonus flag
+            driver_bonus = self._check_driver_bonus(membership_values, price_modifier)
+            
+            # Generate explanation
+            explanation = self._generate_explanation(
+                membership_values, price_modifier, driver_bonus
+            )
+            
+            # Get fired rules
+            rules_fired = self._get_fired_rules(membership_values)
+            
+            return {
+                'modifier': round(price_modifier, 2),
+                'final_fee': round(final_fee, 2),
+                'driver_bonus': driver_bonus,
+                'explanation': explanation,
+                'rules_fired': rules_fired,
+                'inference_ms': round(inference_ms, 2),
+                'membership_values': membership_values,
+                'fallback_used': False
+            }
         
-        # Compute the result
-        self.simulation.compute()
-        
-        # Get the crisp output
-        price_modifier = self.simulation.output['modifier']
-        final_fee = base_fee * price_modifier
-        
-        # Calculate inference time
-        inference_ms = (time.time() - start_time) * 1000
-        
-        # Get membership values for explanation
-        membership_values = self._get_membership_values(
-            demand_level, weather_severity, driver_availability, distance_km
-        )
-        
-        # Determine driver bonus flag
-        driver_bonus = self._check_driver_bonus(membership_values, price_modifier)
-        
-        # Generate explanation
-        explanation = self._generate_explanation(
-            membership_values, price_modifier, driver_bonus
-        )
-        
-        # Get fired rules
-        rules_fired = self._get_fired_rules(membership_values)
-        
-        return {
-            'modifier': round(price_modifier, 2),
-            'final_fee': round(final_fee, 2),
-            'driver_bonus': driver_bonus,
-            'explanation': explanation,
-            'rules_fired': rules_fired,
-            'inference_ms': round(inference_ms, 2),
-            'membership_values': membership_values
-        }
+        except Exception as e:
+            # Fallback to safe default on any error
+            inference_ms = (time.time() - start_time) * 1000
+            return {
+                'modifier': 1.0,
+                'final_fee': base_fee,
+                'driver_bonus': False,
+                'explanation': f'Using default pricing due to calculation error. Normal base fee applied.',
+                'rules_fired': [],
+                'inference_ms': round(inference_ms, 2),
+                'membership_values': {},
+                'fallback_used': True,
+                'error': str(e)
+            }
     
     def _get_membership_values(
         self, demand: float, weather: float, drivers: float, distance: float
