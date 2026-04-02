@@ -10,9 +10,17 @@ from pathlib import Path
 from api.v1.price import router as price_router
 from api.v1.analytics import router as analytics_router
 from api.v1.keys import router as keys_router
+from api.v1.metrics import router as metrics_router
+
+# Import monitoring
+from core.monitoring import init_sentry, metrics_middleware
+from core.alerting import monitor
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
+
+# Initialize Sentry
+init_sentry()
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -25,6 +33,9 @@ app = FastAPI(
     description="Fuzzy Logic-Based Dynamic Pricing for Food Delivery",
     version="1.0.0"
 )
+
+# Add monitoring middleware
+app.middleware("http")(metrics_middleware)
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -42,6 +53,7 @@ async def root():
 api_router.include_router(price_router)
 api_router.include_router(analytics_router)
 api_router.include_router(keys_router)
+api_router.include_router(metrics_router)
 
 # Include the main router in the app
 app.include_router(api_router)
@@ -71,3 +83,8 @@ async def shutdown_db_client():
 async def startup_event():
     logger.info("FuzzyPrice API started successfully")
     logger.info(f"Connected to MongoDB: {os.environ['DB_NAME']}")
+    
+    # Start uptime monitor in background (optional)
+    # Uncomment to enable Slack alerts
+    # import asyncio
+    # asyncio.create_task(monitor.monitor())

@@ -1,0 +1,252 @@
+name: FuzzyPrice CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  PYTHON_VERSION: '3.11'
+  NODE_VERSION: '18'
+
+jobs:
+  # Job 1: Test Backend
+  test-backend:
+    name: Test Backend
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      
+      - name: Cache Python dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('backend/requirements.txt') }}
+      
+      - name: Install dependencies
+        run: |
+          cd backend
+          pip install -r requirements.txt
+          pip install pytest pytest-cov
+      
+      - name: Run tests
+        run: |
+          cd backend
+          pytest tests/ -v --cov=. --cov-report=xml --cov-report=term
+      
+      - name: Upload coverage
+        uses: codecov/codecov-action@v3
+        with:
+          file: ./backend/coverage.xml
+          flags: backend
+  
+  # Job 2: Test Frontend
+  test-frontend:
+    name: Test Frontend
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      
+      - name: Cache node modules
+        uses: actions/cache@v3
+        with:
+          path: frontend/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('frontend/yarn.lock') }}
+      
+      - name: Install dependencies
+        run: |
+          cd frontend
+          yarn install --frozen-lockfile
+      
+      - name: Lint
+        run: |
+          cd frontend
+          yarn lint || true
+      
+      - name: Build
+        run: |
+          cd frontend
+          yarn build
+  
+  # Job 3: Build Docker Images
+  build:
+    name: Build Docker Images
+    needs: [test-backend, test-frontend]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+      
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+      
+      - name: Build and push backend
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          file: ./Dockerfile.backend
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/fuzzyprice-backend:latest
+            ${{ secrets.DOCKER_USERNAME }}/fuzzyprice-backend:${{ github.sha }}
+          cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/fuzzyprice-backend:latest
+          cache-to: type=inline
+      
+      - name: Build and push frontend
+        uses: docker/build-push-action@v4
+        with:
+          context: .
+          file: ./Dockerfile.frontend
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/fuzzyprice-frontend:latest
+            ${{ secrets.DOCKER_USERNAME }}/fuzzyprice-frontend:${{ github.sha }}
+          cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/fuzzyprice-frontend:latest
+          cache-to: type=inline
+  
+  # Job 4: Deploy Backend
+  deploy-backend:
+    name: Deploy Backend
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Deploy to production
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.BACKEND_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /app/fuzzyprice
+            docker pull ${{ secrets.DOCKER_USERNAME }}/fuzzyprice-backend:latest
+            docker-compose up -d backend
+            docker system prune -f
+  
+  # Job 5: Deploy Frontend
+  deploy-frontend:
+    name: Deploy Frontend
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Deploy to production
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.FRONTEND_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /app/fuzzyprice
+            docker pull ${{ secrets.DOCKER_USERNAME }}/fuzzyprice-frontend:latest
+            docker-compose up -d frontend
+            docker system prune -f
+  
+  # Job 6: Smoke Tests
+  smoke-test:
+    name: Smoke Tests
+    needs: [deploy-backend, deploy-frontend]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Wait for services
+        run: sleep 30
+      
+      - name: Test backend health
+        run: |
+          response=$(curl -s -o /dev/null -w "%{http_code}" ${{ secrets.BACKEND_URL }}/api/)
+          if [ $response -ne 200 ]; then
+            echo "Backend health check failed: $response"
+            exit 1
+          fi
+          echo "Backend health check passed"
+      
+      - name: Test price calculation
+        run: |
+          response=$(curl -s -X POST ${{ secrets.BACKEND_URL }}/api/v1/price/calculate \
+            -H "Content-Type: application/json" \
+            -H "X-API-Key: ${{ secrets.TEST_API_KEY }}" \
+            -d '{"demand_level": 50, "weather_severity": 5, "driver_availability": 50, "distance_km": 10}')
+          
+          modifier=$(echo $response | jq -r '.modifier')
+          if [ -z "$modifier" ] || [ "$modifier" == "null" ]; then
+            echo "Price calculation failed"
+            exit 1
+          fi
+          echo "Price calculation passed: modifier=$modifier"
+      
+      - name: Test frontend
+        run: |
+          response=$(curl -s -o /dev/null -w "%{http_code}" ${{ secrets.FRONTEND_URL }})
+          if [ $response -ne 200 ]; then
+            echo "Frontend check failed: $response"
+            exit 1
+          fi
+          echo "Frontend check passed"
+      
+      - name: Notify success
+        if: success()
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          payload: |
+            {
+              "text": "✅ FuzzyPrice deployment successful!",
+              "attachments": [
+                {
+                  "color": "good",
+                  "fields": [
+                    {"title": "Commit", "value": "${{ github.sha }}", "short": true},
+                    {"title": "Branch", "value": "${{ github.ref }}", "short": true}
+                  ]
+                }
+              ]
+            }
+      
+      - name: Notify failure
+        if: failure()
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          payload: |
+            {
+              "text": "❌ FuzzyPrice deployment failed!",
+              "attachments": [
+                {
+                  "color": "danger",
+                  "fields": [
+                    {"title": "Commit", "value": "${{ github.sha }}", "short": true},
+                    {"title": "Branch", "value": "${{ github.ref }}", "short": true}
+                  ]
+                }
+              ]
+            }
