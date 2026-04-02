@@ -24,6 +24,16 @@ export default function Landing() {
     }
   };
 
+  const handleDownload = (filename) => {
+    // Create a temporary anchor element to trigger download
+    const link = document.createElement('a');
+    link.href = `/downloads/${filename}`;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       {/* Header */}
@@ -83,11 +93,13 @@ export default function Landing() {
                 View Documentation
               </Button>
             </Link>
-            <a href="/downloads/fuzzyprice-platform.zip" download>
-              <Button size="lg" variant="secondary">
-                Download Project
-              </Button>
-            </a>
+            <Button 
+              size="lg" 
+              variant="secondary"
+              onClick={() => handleDownload('fuzzyprice-complete.zip')}
+            >
+              Download Project
+            </Button>
           </div>
 
           {/* Live Counter */}
@@ -220,16 +232,20 @@ export default function Landing() {
                 and comprehensive documentation.
               </p>
               <div className="flex gap-3">
-                <a href="/downloads/fuzzyprice-platform.zip" download>
-                  <Button variant="outline" size="sm">
-                    Download ZIP (128KB)
-                  </Button>
-                </a>
-                <a href="/downloads/fuzzyprice-platform.tar.gz" download>
-                  <Button variant="outline" size="sm">
-                    Download TAR.GZ (49KB)
-                  </Button>
-                </a>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => handleDownload('fuzzyprice-complete.zip')}
+                >
+                  Download ZIP (272KB)
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => handleDownload('fuzzyprice-platform.tar.gz')}
+                >
+                  Download TAR.GZ (49KB)
+                </Button>
               </div>
             </div>
             <div>
