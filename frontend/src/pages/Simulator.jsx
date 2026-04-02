@@ -55,9 +55,12 @@ export default function Simulator() {
     const data = [];
     let range, sets;
 
-    if (type === 'demand' || type === 'drivers') {
+    if (type === 'demand') {
       range = Array.from({ length: 101 }, (_, i) => i);
       sets = { LOW: [0, 0, 25, 40], MEDIUM: [30, 50, 70], HIGH: [60, 75, 100, 100] };
+    } else if (type === 'drivers') {
+      range = Array.from({ length: 101 }, (_, i) => i);
+      sets = { SCARCE: [0, 0, 20, 35], MODERATE: [25, 50, 75], AMPLE: [65, 80, 100, 100] };
     } else if (type === 'weather') {
       range = Array.from({ length: 11 }, (_, i) => i);
       sets = { CLEAR: [0, 0, 2, 4], MODERATE: [3, 5, 7], BAD: [6, 8, 10, 10] };
