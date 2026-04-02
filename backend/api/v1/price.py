@@ -122,7 +122,7 @@ async def calculate_batch(
     
     try:
         # Validate API key
-        api_key_info = await validate_api_key(api_key=x_api_key, db=db)
+        await validate_api_key(api_key=x_api_key, db=db)
         
         for scenario in request.scenarios:
             # Calculate price
@@ -166,7 +166,7 @@ async def explain_request(
     """Get detailed explanation for a past pricing request"""
     try:
         # Validate API key
-        api_key_info = await validate_api_key(api_key=x_api_key, db=db)
+        await validate_api_key(api_key=x_api_key, db=db)
         
         # Find the request in database
         pricing_req = await db.pricing_requests.find_one(

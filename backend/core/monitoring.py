@@ -115,7 +115,7 @@ async def metrics_middleware(request: Request, call_next: Callable) -> Response:
         
         return response
     
-    except Exception as e:
+    except Exception:
         latency_ms = (time.time() - start_time) * 1000
         metrics.record_request(
             endpoint=request.url.path,

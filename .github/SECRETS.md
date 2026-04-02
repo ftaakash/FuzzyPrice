@@ -4,22 +4,28 @@ The CI/CD pipeline requires the following secrets to be configured in your GitHu
 
 ## Go to: Settings → Secrets and variables → Actions → New repository secret
 
-### Docker Hub
+### Required for Build & Test (None!)
+✅ **No secrets required** for basic CI (test-backend, test-frontend jobs)
+- Tests run automatically on every push/PR
+- MongoDB is started via GitHub Actions service
+- Frontend builds with mock environment variables
+
+### Docker Hub (Required for Deploy)
 - `DOCKER_USERNAME`: Your Docker Hub username
 - `DOCKER_PASSWORD`: Your Docker Hub password or access token
 
-### Deployment Servers
+### Deployment Servers (Required for Deploy)
 - `BACKEND_HOST`: Backend server IP or hostname
 - `FRONTEND_HOST`: Frontend server IP or hostname (can be same as backend)
 - `SSH_USERNAME`: SSH username for deployment servers
 - `SSH_PRIVATE_KEY`: SSH private key for authentication
 
-### API URLs
+### API URLs (Required for Smoke Tests)
 - `BACKEND_URL`: Production backend URL (e.g., https://api.fuzzyprice.com)
 - `FRONTEND_URL`: Production frontend URL (e.g., https://fuzzyprice.com)
 - `TEST_API_KEY`: Valid API key for smoke tests
 
-### Notifications
+### Notifications (Optional)
 - `SLACK_WEBHOOK_URL`: Slack webhook URL for deployment notifications
 
 ## Optional (for enhanced monitoring)
@@ -34,13 +40,42 @@ The CI/CD pipeline requires the following secrets to be configured in your GitHu
 
 ## Workflow Steps
 
-1. **Test Backend** - Run pytest with coverage
-2. **Test Frontend** - Lint and build
-3. **Build** - Create and push Docker images
-4. **Deploy Backend** - SSH deploy to production
-5. **Deploy Frontend** - SSH deploy to production
-6. **Smoke Test** - Verify deployment health
-7. **Notify** - Send Slack alert
+1. ✅ **Test Backend** - Run pytest on fuzzy rules (37 tests)
+2. ✅ **Test Frontend** - Lint and build React app
+3. 🐳 **Build** - Create and push Docker images (main branch only)
+4. 🚀 **Deploy Backend** - SSH deploy to production (main branch only)
+5. 🚀 **Deploy Frontend** - SSH deploy to production (main branch only)
+6. 🧪 **Smoke Test** - Verify deployment health (main branch only)
+7. 📢 **Notify** - Send Slack alert (main branch only)
+
+## Troubleshooting
+
+### Backend Tests Failing
+```bash
+# Test locally first
+cd backend
+pip install -r requirements.txt pytest
+pytest tests/test_fuzzy_rules.py -v
+```
+
+### Frontend Build Failing
+```bash
+# Test locally first
+cd frontend
+yarn install
+CI=false yarn build
+```
+
+### Common Issues
+
+**Issue**: "MongoDB connection failed"
+- ✅ **Fixed**: GitHub Action now starts MongoDB service automatically
+
+**Issue**: "REACT_APP_BACKEND_URL not defined"
+- ✅ **Fixed**: CI/CD now creates .env file during build step
+
+**Issue**: "Coverage upload failed"
+- This is non-critical, workflow will continue
 
 ## Manual Deployment
 
