@@ -113,3 +113,31 @@ code {
         border-bottom-color: inherit;
     }
 }
+
+/* Hide Emergent watermark */
+iframe[src*="emergent"],
+[class*="emergent-watermark"],
+[id*="emergent-watermark"],
+div[style*="position: fixed"][style*="bottom"],
+div[style*="position: fixed"][style*="right"],
+a[href*="emergentagent.com"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Additional specific selectors for watermark removal */
+#emergent-badge,
+.emergent-badge,
+[data-emergent-badge],
+[class*="watermark"] {
+    display: none !important;
+    visibility: hidden !important;
+}
+
+/* Override any inline styles */
+body > div[style*="z-index"] {
+    z-index: -1 !important;
+}
+
