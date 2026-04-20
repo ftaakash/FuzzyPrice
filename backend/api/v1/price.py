@@ -1,9 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Header
 from motor.motor_asyncio import AsyncIOMotorDatabase
+import logging
+from core.database import get_db, is_mock
 from typing import List, Optional
 import time
 import os
 from datetime import datetime
+
+logger = logging.getLogger(__name__)
 
 from models.schemas import (
     PriceCalculateRequest,
@@ -24,13 +28,7 @@ router = APIRouter(prefix="/v1/price", tags=["Pricing"])
 fuzzy_engine = FuzzyPriceEngine()
 
 
-def get_db():
-    """Dependency to get database instance"""
-    from motor.motor_asyncio import AsyncIOMotorClient
-    mongo_url = os.environ['MONGO_URL']
-    client = AsyncIOMotorClient(mongo_url)
-    db = client[os.environ['DB_NAME']]
-    return db
+# get_db is now imported from core.database
 
 
 @router.post("/calculate", response_model=PriceCalculateResponse)
@@ -82,10 +80,13 @@ async def calculate_price(
                 inference_ms=result['inference_ms']
             )
             
-            # Save to database
-            doc = pricing_request.model_dump()
-            doc['created_at'] = doc['created_at'].isoformat()
-            await db.pricing_requests.insert_one(doc)
+            # Save to database (skip in mock mode)
+            if not is_mock():
+                doc = pricing_request.model_dump()
+                doc['created_at'] = doc['created_at'].isoformat()
+                await db.pricing_requests.insert_one(doc)
+            else:
+                logger.debug("Skipping database save in mock mode")
             request_id = pricing_request.request_id
         else:
             # For cached responses, we don't have a request_id, generate one

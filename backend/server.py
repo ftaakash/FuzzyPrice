@@ -1,7 +1,7 @@
 from fastapi import FastAPI, APIRouter
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
+# from motor.motor_asyncio import AsyncIOMotorClient  # Removed direct import
 import os
 import logging
 from pathlib import Path
@@ -11,6 +11,7 @@ from api.v1.price import router as price_router
 from api.v1.analytics import router as analytics_router
 from api.v1.keys import router as keys_router
 from api.v1.metrics import router as metrics_router
+from core.database import db_instance
 
 # Import monitoring
 from core.monitoring import init_sentry, metrics_middleware
@@ -22,10 +23,8 @@ load_dotenv(ROOT_DIR / '.env')
 # Initialize Sentry
 init_sentry()
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+# MongoDB connection handled via db_instance
+db_instance.connect()
 
 # Create the main app
 app = FastAPI(
@@ -76,13 +75,16 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    client.close()
+    db_instance.close()
 
 # Log startup
 @app.on_event("startup")
 async def startup_event():
     logger.info("FuzzyPrice API started successfully")
-    logger.info(f"Connected to MongoDB: {os.environ['DB_NAME']}")
+    if db_instance.is_mock:
+        logger.info("Running in LOCAL MOCK MODE (No Database)")
+    else:
+        logger.info(f"Connected to MongoDB: {os.environ.get('DB_NAME')}")
     
     # Start uptime monitor in background (optional)
     # Uncomment to enable Slack alerts

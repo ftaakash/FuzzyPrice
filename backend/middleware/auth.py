@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from fastapi import HTTPException, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from typing import Optional, Dict
+from core.database import is_mock
 
 # In-memory rate limiting (resets on server restart - acceptable for MVP)
 rate_limit_storage: Dict[str, Dict] = {}
@@ -41,7 +42,12 @@ async def validate_api_key(
     key_hash = hash_api_key(api_key)
     
     # Look up key in database
-    api_key_doc = await db.api_keys.find_one({"key_hash": key_hash})
+    api_key_doc = None
+    if not is_mock():
+        api_key_doc = await db.api_keys.find_one({"key_hash": key_hash})
+    else:
+        # In mock mode, treat any key as a valid "demo" key
+        api_key_doc = {"tier": "demo", "key_hash": key_hash}
     
     if not api_key_doc:
         raise HTTPException(
